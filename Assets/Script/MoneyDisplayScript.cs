@@ -5,7 +5,7 @@ public class MoneyDisplayScript : MonoBehaviour
 {
     public TMP_Text moneyText;  // TMP_Textなら型・usingを修正
 
-    public static int money = 25000; // 初期値/セーブする場合はPlayerPrefs利用を検討
+    public static int money = 2500000; // 初期値/セーブする場合はPlayerPrefs利用を検討
 
     // 最初の画面表示時の処理
     void Start()

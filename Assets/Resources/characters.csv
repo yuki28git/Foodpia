@@ -1,6 +1,6 @@
 name,imagePath,rarity,nickname,species,description
-GirlType1,Charactors/Images/GirlType1,Legendary,勇者ちゃん,人間,謎に包まれた伝説の勇者。全てのガチャを統べる力を持つ。
 No0,Charactors/Images/No0,Common,スライム,スライム,ぷるぷるした体のスライム。弱いが数で勝負する。
+No1,Charactors/Images/No1,Legendary,勇者ちゃん,人間,謎に包まれた伝説の勇者。全てのガチャを統べる力を持つ。
 No2,Charactors/Images/No2,Super Rare,鉄腕ゴリラ,ビースト,巨大な腕力で岩をも砕く。野生で群れをなす。
 No3,Charactors/Images/No3,Common,ピンクキューブ,スライム,不思議な顔のスライム。表情が豊かで人気。
 No4,Charactors/Images/No4,Common,アカキノコ,きのこ,赤い頭のキノコ型モンスター。動きはのんびり。
@@ -13,3 +13,10 @@ No10,Charactors/Images/No10,Common,忍者,人間,すばしっこい動きで敵�
 No11,Charactors/Images/No11,Common,子どもドラゴン,ドラゴン,まだ幼い火竜。炎は弱いが飛行できる。
 No12,Charactors/Images/No12,Common,くま,哺乳類,森に住む力持ち。
 No13,Charactors/Images/No13,Common,コボルト,魔族,地下で生活する小鬼の一種。
+No14,Charactors/Images/No14,Common,ゴブリン,魔族,森に住む小鬼の一種。好奇心旺盛でいたずら好き。
+No15,Charactors/Images/No15,Common,オーク,魔族,力自慢の戦士。集団で行動することが多い。
+No16,Charactors/Images/No16,Common,フェアリー,妖精,小さな翼を持つ魔法生物。森の守護者。
+No17,Charactors/Images/No17,Common,スケルトン,アンデッド,骨だけの存在。夜に徘徊する。
+No18,Charactors/Images/No18,Common,ゾンビ,アンデッド,ゆっくりと歩く不死者。群れで襲ってくる。
+No19,Charactors/Images/No19,Common,ゴーレム,ゴーレム,岩や土でできた巨大な守護者。
+No20,Charactors/Images/No20,Common,ロボット,ロボット,高性能な機械。感情はないが忠実。

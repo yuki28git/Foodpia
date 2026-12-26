@@ -14,6 +14,7 @@ public static class CharactorBatchBuilder
         string outMatDir = "Assets/Charactor/Generated/Materials";
         string outPrefabDir = "Assets/Resources/Charactors/3D";
 
+
         Directory.CreateDirectory(animDir);
         Directory.CreateDirectory(outMatDir);
         Directory.CreateDirectory(outPrefabDir);
@@ -232,5 +233,59 @@ public static class CharactorBatchBuilder
         mat.EnableKeyword("_ALPHABLEND_ON");
         mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
         mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+    }
+    [MenuItem("Tools/Generate/Configure Character Images")]
+    public static void ConfigureCharacterImages()
+    {
+        string imagesDir = "Assets/Resources/Charactors/Images";
+        string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { imagesDir });
+
+        AssetDatabase.StartAssetEditing();
+        int changedCount = 0;
+
+        try
+        {
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null) continue;
+
+                bool changed = false;
+
+                if (importer.textureType != TextureImporterType.Sprite)
+                {
+                    importer.textureType = TextureImporterType.Sprite;
+                    changed = true;
+                }
+
+                if (importer.spriteImportMode != SpriteImportMode.Single)
+                {
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    changed = true;
+                }
+
+                if (changed)
+                {
+                    importer.SaveAndReimport();
+                    changedCount++;
+                }
+            }
+        }
+        finally
+        {
+            AssetDatabase.StopAssetEditing();
+        }
+
+        foreach (string guid in guids)
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+        }
+
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+
+        Debug.Log($"キャラクター画像設定完了 対象={guids.Length}, 変更={changedCount}");
     }
 }
