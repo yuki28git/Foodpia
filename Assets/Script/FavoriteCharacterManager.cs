@@ -44,6 +44,8 @@ public class FavoriteCharacterManager : MonoBehaviour
             fixedYaw = camEuler.y;
             fixedPitch = NormalizePitch(camEuler.x);
         }
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     private void Update()
@@ -51,14 +53,19 @@ public class FavoriteCharacterManager : MonoBehaviour
         if (currentModel == null || characterController == null)
             return;
 
+        if (SettingsUI.IsSettingsOpen)
+            return;
+
         MoveWithGravityAndJump();
     }
 
     private void LateUpdate()
     {
+        if (SettingsUI.IsSettingsOpen)
+            return;
+
         UpdateCameraFollow();
     }
-
     private void SpawnFavoriteCharacter()
     {
         string favoriteId = FavoriteCharacterService.GetFavorite();

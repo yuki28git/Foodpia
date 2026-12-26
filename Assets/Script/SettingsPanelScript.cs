@@ -1,41 +1,128 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public class SettingsUI : MonoBehaviour
 {
     public GameObject settingsPanel;
     public GameObject playSelectPanel;
+    public GameObject playSearchSelectMapPanel;
 
-    void Update()
+    private bool isPaused;
+    public static bool IsSettingsOpen { get; private set; }
+
+    private void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (Keyboard.current == null) return;
+
+        if (Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            OpenSettings();
-            ClosePlaySelect();
+            ToggleSettings();
         }
     }
 
-    // 設定パネルを開くメソッド
+    public void ToggleSettings()
+    {
+        if (settingsPanel == null)
+            return;
+
+        bool shouldOpen = !settingsPanel.activeSelf;
+        ApplyPauseState(shouldOpen);
+    }
+
+    private void ApplyPauseState(bool paused)
+    {
+        isPaused = paused;
+        IsSettingsOpen = paused;
+
+        if (settingsPanel != null)
+            settingsPanel.SetActive(paused);
+
+        if (playSelectPanel != null)
+            playSelectPanel.SetActive(false);
+
+        if (playSearchSelectMapPanel != null)
+            playSearchSelectMapPanel.SetActive(false);
+
+        Time.timeScale = paused ? 0f : 1f;
+
+        if (paused)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+        else
+        {
+            if (IsMapScene(SceneManager.GetActiveScene().name))
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+        }
+    }
+
+    private bool IsMapScene(string sceneName)
+    {
+        return sceneName == "MAP1" || sceneName == "MAP2" || sceneName == "MAP3";
+    }
+
     public void OpenSettings()
     {
-        settingsPanel.SetActive(true);
+        ApplyPauseState(true);
     }
 
-    // 設定パネルを閉じるメソッド
     public void CloseSettings()
     {
-        settingsPanel.SetActive(false);
+        ApplyPauseState(false);
     }
 
-    // プレイ選択パネルを開くメソッド
     public void OpenPlaySelect()
     {
-        playSelectPanel.SetActive(true);
+        if (playSelectPanel != null)
+            playSelectPanel.SetActive(true);
     }
 
-    // プレイ選択パネルを閉じるメソッド
     public void ClosePlaySelect()
     {
-        playSelectPanel.SetActive(false);
+        if (playSelectPanel != null)
+            playSelectPanel.SetActive(false);
+    }
+
+    public void OpenPlaySearchSelectMap()
+    {
+        if (playSearchSelectMapPanel != null)
+            playSearchSelectMapPanel.SetActive(true);
+    }
+
+    public void ClosePlaySearchSelectMap()
+    {
+        if (playSearchSelectMapPanel != null)
+            playSearchSelectMapPanel.SetActive(false);
+    }
+
+    public void OnClickPlayButton()
+    {
+        OpenPlaySelect();
+    }
+
+    public void OnClickSearchButton()
+    {
+        ClosePlaySelect();
+        OpenPlaySearchSelectMap();
+    }
+
+    private void OnDisable()
+    {
+        if (!Application.isPlaying)
+            return;
+
+        isPaused = false;
+        IsSettingsOpen = false;
+        Time.timeScale = 1f;
     }
 }

@@ -20,22 +20,37 @@ public class FavoriteCharacterManager2 : MonoBehaviour
     [SerializeField] private float mouseSensitivityY = 120f;
     [SerializeField] private float minPitch = -10f;
     [SerializeField] private float maxPitch = 65f;
+    [SerializeField] private float lookSmoothTime = 0.06f;
 
     [Header("Camera Follow (TPS)")]
     [SerializeField] private Transform cameraTransform;
     [SerializeField] private float cameraHeight = 2.2f;
     [SerializeField] private float cameraDistance = 6.5f;
-    [SerializeField] private float cameraSideOffset = 0.35f;
-    [SerializeField] private float cameraPositionSmooth = 14f;
-    [SerializeField] private float cameraRotationSmooth = 18f;
+    // [SerializeField] private float cameraSideOffset = 0.35f;
+    // [SerializeField] private float cameraPositionSmooth = 14f;
+    // [SerializeField] private float cameraRotationSmooth = 18f;
+    [SerializeField] private float inputSmoothTime = 0.06f;
+    [SerializeField] private float turnSpeed = 720f; // deg/sec
+
+    [Header("Respawn")]
+    [SerializeField] private Transform respawnPoint;   // 初期地点(空オブジェクト)
+    [SerializeField] private float fallY = -100000f;        // これより下に落ちたら戻す
+
+    private Vector2 currentMoveInput;
+    private Vector2 moveInputVelocity;
 
     private GameObject currentModel;
     private CharacterController characterController;
     private float verticalVelocity;
 
     // カメラ角
-    private float yaw = 0f;
-    private float pitch = 10f;
+    private float yaw = 0f;      // 目標角
+    private float pitch = 10f;   // 目標角
+
+    private float currentYaw;    // 実角(補間後)
+    private float currentPitch;  // 実角(補間後)
+    private float yawVelocity;
+    private float pitchVelocity;
 
     private void Start()
     {
@@ -51,6 +66,8 @@ public class FavoriteCharacterManager2 : MonoBehaviour
             pitch = NormalizePitch(camEuler.x);
         }
 
+        currentYaw = yaw;
+        currentPitch = pitch;
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
@@ -60,13 +77,26 @@ public class FavoriteCharacterManager2 : MonoBehaviour
         if (currentModel == null || characterController == null)
             return;
 
+        if (SettingsUI.IsSettingsOpen)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            currentMoveInput = Vector2.zero;
+            moveInputVelocity = Vector2.zero;
+            return;
+        }
+
         HandleCursorLock();
         HandleMouseLook();
         MoveWithGravityAndJump();
+        CheckFallRespawn();
     }
 
     private void LateUpdate()
     {
+        if (SettingsUI.IsSettingsOpen)
+            return;
+
         UpdateCameraFollow();
     }
 
@@ -97,6 +127,7 @@ public class FavoriteCharacterManager2 : MonoBehaviour
         }
 
         currentModel = Instantiate(prefab, spawnRoot, false);
+        currentModel.tag = "Player";
 
         Vector3 p = currentModel.transform.localPosition;
         p.y += modelYOffset;
@@ -104,6 +135,10 @@ public class FavoriteCharacterManager2 : MonoBehaviour
 
         CharacterAnimationHelper.PlayIdle(currentModel);
         SetupCharacterController();
+
+        // ← ここで付ける（Instantiate後）
+        if (currentModel.GetComponent<PlayerCollisionReward>() == null)
+            currentModel.AddComponent<PlayerCollisionReward>();
     }
 
     private void SetupCharacterController()
@@ -134,13 +169,8 @@ public class FavoriteCharacterManager2 : MonoBehaviour
 
     private void HandleCursorLock()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-        {
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
-        }
-
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+        if (Mouse.current != null &&
+            Mouse.current.leftButton.wasPressedThisFrame)
         {
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
@@ -164,26 +194,42 @@ public class FavoriteCharacterManager2 : MonoBehaviour
 
         float x = 0f;
         float z = 0f;
-
         if (Keyboard.current.wKey.isPressed) z += 1f;
         if (Keyboard.current.sKey.isPressed) z -= 1f;
         if (Keyboard.current.dKey.isPressed) x += 1f;
         if (Keyboard.current.aKey.isPressed) x -= 1f;
 
-        Vector2 input = new Vector2(x, z);
-        if (input.sqrMagnitude > 1f) input.Normalize();
+        Vector2 rawInput = new Vector2(x, z);
+        if (rawInput.sqrMagnitude > 1f) rawInput.Normalize();
 
-        // カメラ向き基準で移動方向
-        Quaternion yawRot = Quaternion.Euler(0f, yaw, 0f);
+        // 入力を滑らかに
+        currentMoveInput = Vector2.SmoothDamp(
+            currentMoveInput,
+            rawInput,
+            ref moveInputVelocity,
+            inputSmoothTime
+        );
+
+        if (currentMoveInput.sqrMagnitude < 0.0004f)
+            currentMoveInput = Vector2.zero;
+
+        Quaternion yawRot = Quaternion.Euler(0f, currentYaw, 0f);
         Vector3 camForward = yawRot * Vector3.forward;
         Vector3 camRight = yawRot * Vector3.right;
-        Vector3 moveDir = (camForward * input.y) + (camRight * input.x);
+        Vector3 moveDir = (camForward * currentMoveInput.y) + (camRight * currentMoveInput.x);
 
-        // 入力方向へ向く（W/A/S/Dの動き自体は維持）
+        // 向きも補間
         if (moveDir.sqrMagnitude > 0.0001f)
-            currentModel.transform.rotation = Quaternion.LookRotation(moveDir, Vector3.up);
+        {
+            Quaternion targetRot = Quaternion.LookRotation(moveDir.normalized, Vector3.up);
+            currentModel.transform.rotation = Quaternion.RotateTowards(
+                currentModel.transform.rotation,
+                targetRot,
+                turnSpeed * Time.deltaTime
+            );
+        }
 
-        Vector3 horizontalMove = moveDir.normalized * (moveSpeed * input.magnitude);
+        Vector3 horizontalMove = moveDir.normalized * (moveSpeed * currentMoveInput.magnitude);
 
         if (characterController.isGrounded && verticalVelocity < 0f)
             verticalVelocity = groundedStickForce;
@@ -203,25 +249,18 @@ public class FavoriteCharacterManager2 : MonoBehaviour
         if (cameraTransform == null || currentModel == null)
             return;
 
+        // 角度だけ滑らかに
+        currentYaw = Mathf.SmoothDampAngle(currentYaw, yaw, ref yawVelocity, lookSmoothTime);
+        currentPitch = Mathf.SmoothDampAngle(currentPitch, pitch, ref pitchVelocity, lookSmoothTime);
+        currentPitch = Mathf.Clamp(currentPitch, minPitch, maxPitch);
+
         Vector3 focus = currentModel.transform.position + Vector3.up * cameraHeight;
-        Quaternion orbitRot = Quaternion.Euler(pitch, yaw, 0f);
+        Quaternion orbitRot = Quaternion.Euler(currentPitch, currentYaw, 0f);
 
-        Vector3 backward = orbitRot * Vector3.back;
-        Vector3 side = orbitRot * Vector3.right * cameraSideOffset;
-        Vector3 desiredPos = focus + backward * cameraDistance + side;
-
-        cameraTransform.position = Vector3.Lerp(
-            cameraTransform.position,
-            desiredPos,
-            cameraPositionSmooth * Time.deltaTime
-        );
-
-        Quaternion desiredRot = Quaternion.LookRotation(focus - cameraTransform.position, Vector3.up);
-        cameraTransform.rotation = Quaternion.Slerp(
-            cameraTransform.rotation,
-            desiredRot,
-            cameraRotationSmooth * Time.deltaTime
-        );
+        // 距離一定・常に中央
+        Vector3 desiredPos = focus + orbitRot * (Vector3.back * cameraDistance);
+        cameraTransform.position = desiredPos;
+        cameraTransform.rotation = Quaternion.LookRotation(focus - cameraTransform.position, Vector3.up);
     }
 
     private float NormalizePitch(float xAngle)
@@ -233,5 +272,26 @@ public class FavoriteCharacterManager2 : MonoBehaviour
     private void OnDestroy()
     {
         if (currentModel != null) Destroy(currentModel);
+    }
+    private void CheckFallRespawn()
+    {
+        if (currentModel == null) return;
+        if (currentModel.transform.position.y > fallY) return;
+
+        RespawnToStart();
+    }
+
+    private void RespawnToStart()
+    {
+        Vector3 pos = respawnPoint != null ? respawnPoint.position : spawnRoot.position;
+        Quaternion rot = respawnPoint != null ? respawnPoint.rotation : spawnRoot.rotation;
+
+        characterController.enabled = false;
+        currentModel.transform.SetPositionAndRotation(pos, rot);
+        characterController.enabled = true;
+
+        verticalVelocity = 0f;
+        currentMoveInput = Vector2.zero;
+        moveInputVelocity = Vector2.zero;
     }
 }

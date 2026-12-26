@@ -39,6 +39,13 @@ public class CameraFollowSpawnedCharacter : MonoBehaviour
 
     private void Update()
     {
+        if (SettingsUI.IsSettingsOpen)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            return;
+        }
+
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             Cursor.lockState = CursorLockMode.None;
@@ -54,6 +61,9 @@ public class CameraFollowSpawnedCharacter : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (SettingsUI.IsSettingsOpen)
+            return;
+
         if (spawnRoot == null) return;
 
         if (target == null)
@@ -85,6 +95,7 @@ public class CameraFollowSpawnedCharacter : MonoBehaviour
 
     private void UpdateMouseLook()
     {
+        if (SettingsUI.IsSettingsOpen) return;
         if (Mouse.current == null) return;
         if (Cursor.lockState != CursorLockMode.Locked) return;
 
